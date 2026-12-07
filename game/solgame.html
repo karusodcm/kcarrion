@@ -11,17 +11,18 @@
   canvas{position:fixed;inset:0;width:100%;height:100%}
   #key{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
     pointer-events:none;user-select:none;
-    font-size:min(55vh,55vw);font-weight:900;color:#fff;
-    text-shadow:0 0 30px #ff8fc4,0 0 70px #ff6fb5,0 8px 0 #f48fb9;
-    opacity:0;transform:scale(.6)}
-  #key.show{animation:pop .9s ease-out forwards}
+    font-size:min(55vh,55vw);font-weight:900;line-height:1;
+    color:#b0105f;
+    -webkit-text-stroke:min(2.2vh,2.2vw) #fff;paint-order:stroke fill;
+    text-shadow:0 10px 0 #7a0a42,0 0 40px rgba(120,10,70,.45);
+    opacity:0}
+  #key.show{opacity:1;animation:pop .45s ease-out}
   @keyframes pop{
-    0%{opacity:0;transform:scale(.4) rotate(-8deg)}
-    20%{opacity:1;transform:scale(1.1) rotate(3deg)}
-    40%{transform:scale(1) rotate(0)}
-    100%{opacity:0;transform:scale(1.05)}}
-  #hint{position:fixed;bottom:3vh;width:100%;text-align:center;color:#fff;
-    font-size:clamp(14px,2.2vh,24px);text-shadow:0 2px 6px #f48fb9;opacity:.85;pointer-events:none}
+    0%{transform:scale(.4) rotate(-8deg)}
+    60%{transform:scale(1.12) rotate(3deg)}
+    100%{transform:scale(1) rotate(0)}}
+  #hint{position:fixed;bottom:3vh;width:100%;text-align:center;color:#8a1a55;
+    font-size:clamp(14px,2.2vh,24px);text-shadow:0 1px 0 #fff;opacity:.9;pointer-events:none}
 </style>
 </head>
 <body>
