@@ -1,0 +1,50 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CV · Karls Dickson Carrion Midorikawa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="karlsc.css">
+</head>
+<body>
+  <header class="topbar no-print">
+    <div class="brand">CV <span>karlsc</span></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-vista="editor" role="tab">✎ Editar datos</button>
+      <button class="tab" data-vista="cv" role="tab">📄 Vista CV</button>
+    </nav>
+    <div class="actions">
+      <button id="btnImprimir" class="btn primary" title="Imprimir o guardar como PDF">⎙ Imprimir / PDF</button>
+      <button id="btnExportar" class="btn" title="Descargar los datos en JSON">⇩ Exportar JSON</button>
+      <label class="btn" title="Cargar un JSON guardado">⇧ Importar JSON
+        <input type="file" id="fileImportar" accept=".json,application/json" hidden>
+      </label>
+      <button id="btnReset" class="btn danger" title="Volver a los datos originales de karlsc.json">↺ Restablecer</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===== SECCIÓN 1: EDITOR ===== -->
+    <section id="vista-editor" class="vista active no-print">
+      <div class="editor-wrap">
+        <aside class="editor-nav" id="editorNav"></aside>
+        <div class="editor-body" id="editor"></div>
+      </div>
+      <p class="hint">Los cambios se guardan solos en este navegador y se reflejan en la pestaña <b>Vista CV</b>.</p>
+    </section>
+
+    <!-- ===== SECCIÓN 2: CV LISTO PARA IMPRIMIR ===== -->
+    <section id="vista-cv" class="vista">
+      <article id="cv" class="cv"></article>
+    </section>
+  </main>
+
+  <div id="toast" class="toast no-print"></div>
+
+  <script src="karlsc.data.js"></script>
+  <script src="karlsc.js"></script>
+</body>
+</html>
+

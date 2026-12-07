@@ -1,0 +1,243 @@
+/* =============================================================================
+ * 6. REGISTRO AUTOMÁTICO DE FECHA/HORA (casillas M, N, O, P)
+ * ===========================================================================*/
+
+/**
+ * Se ejecuta cada vez que se edita una celda en NOTIFICACION.
+ *
+ *  Col M (13)          -> fecha y hora en AH (34); si se desmarca, borra.
+ *  Col N (14)          -> fecha y hora en AZ (52); si se desmarca, borra.
+ *  Col O (15) o P (16) -> fecha y hora en AI (35); si se desmarcan AMBAS, borra.
+ */
+function onEdit(e) {
+  // --- Filtros: solo la hoja NOTIFICACION, desde la fila 2, columnas M a P ---
+  if (!e || !e.range) return;
+  var hoja = e.range.getSheet();
+  if (hoja.getName() !== "NOTIFICACION") return;
+
+  var fila = e.range.getRow();
+  var columna = e.range.getColumn();
+  if (fila <= 1) return;
+  if (columna < 13 || columna > 16) return;
+
+  // --- Datos comunes ---
+  var marcada = (e.value === "TRUE");
+  var ahora = new Date();
+  var zona = Session.getScriptTimeZone();
+  var fechaHora = Utilities.formatDate(ahora, zona, "dd/MM/yyyy HH:mm:ss");
+
+  switch (columna) {
+
+    case 13: // M -> AH (fecha y hora)
+      var celdaAH = hoja.getRange(fila, 34);
+      if (marcada) celdaAH.setValue(fechaHora);
+      else celdaAH.clearContent();
+      break;
+
+    case 14: // N -> AZ (fecha y hora)
+      var celdaAZ = hoja.getRange(fila, 52);
+      if (marcada) celdaAZ.setValue(fechaHora);
+      else celdaAZ.clearContent();
+      break;
+
+    case 15: // O
+    case 16: // P -> AI (fecha y hora)
+      var celdaAI = hoja.getRange(fila, 35);
+      if (marcada) {
+        celdaAI.setValue(fechaHora);
+      } else {
+        // Solo se borra si ninguna de las dos casillas (O o P) sigue marcada
+        var casillas = hoja.getRange(fila, 15, 1, 2).getValues()[0];
+        if (casillas[0] !== true && casillas[1] !== true) celdaAI.clearContent();
+      }
+      break;
+  }
+}
+
+
+
+
+/**
+ * ENVIAR CORREO desde la hoja NOTIFICACION
+ * Archivos: Code.gs · Index.html · Styles.html (CSS) · Script.html (JS)
+ */
+
+const CONFIG = {
+  HOJA_NOTIF: 'NOTIFICACION',
+  HOJA_CORREO: 'CORREOS',
+  FILA_INICIO: 2, // primera fila que se revisa (las que no tengan el check en TRUE se ignoran)
+  COL: {
+    CHECK: 'X',
+    RESPONSABLE: 'F',
+    TIPO_DOC: 'H',
+    NUM_DOC: 'I',
+    ASUNTO: 'J',        // asunto del documento (se usa en el formato NOTIFICACION)
+    DESTINATARIO: 'K',
+    MOTIVO: 'Q',
+    CORREO_DEST: 'V',   // correo del destinatario principal (predeterminado en NOTIFICACION)
+    ID: 'BK',       // aquí se escribe el ID generado al enviar
+    OFICINA: 'AQ',
+    REGION: 'AR'
+  },
+  CORREO: {
+    ENCABEZADO_AREA: 'AREA', // encabezado (fila 1) de la columna de áreas en la hoja CORREO
+    COL_CORREO: 'E'          // columna con los correos
+  },
+  ALIAS_REMITENTE: 'notificaciones@midis.gob.pe', // se usa solo si está como alias "Enviar como" en Gmail
+  NOMBRE_REMITENTE: 'Notificaciones OACGD',
+  PREFIJO_ASUNTO: 'REMISIÓN DE DOCUMENTACIÓN FÍSICA PARA NOTIFICACIÓN PRESENCIAL -'
+};
+
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('✉️ Enviar correo')
+    .addItem('Enviar correo', 'abrirVentana')
+    .addToUi();
+}
+
+function abrirVentana() {
+  const ui = SpreadsheetApp.getUi();
+  if (obtenerDatos().filas.length === 0) {
+    ui.alert('Marca al menos una casilla en la columna ' + CONFIG.COL.CHECK + ' de la hoja ' + CONFIG.HOJA_NOTIF + '.');
+    return;
+  }
+  // Apps Script solo acepta píxeles: se pide un tamaño grande y Google lo ajusta a la ventana.
+  const html = HtmlService.createTemplateFromFile('Index').evaluate()
+    .setTitle('Enviar correo')
+    .setWidth(2400)
+    .setHeight(1600);
+  ui.showModalDialog(html, 'Enviar correo');
+}
+
+function include(nombre) {
+  return HtmlService.createHtmlOutputFromFile(nombre).getContent();
+}
+
+/* ---------- Lectura de datos ---------- */
+
+function colIdx_(letras) {
+  let n = 0;
+  for (const c of letras.toUpperCase()) n = n * 26 + (c.charCodeAt(0) - 64);
+  return n - 1; // base 0
+}
+
+function obtenerDatos() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(CONFIG.HOJA_NOTIF);
+  if (!sh) throw new Error('No existe la hoja "' + CONFIG.HOJA_NOTIF + '".');
+
+  const ultima = sh.getLastRow();
+  const resultado = {
+    filas: [], responsable: '', id: generarId_(), oficina: '',
+    prefijoAsunto: CONFIG.PREFIJO_ASUNTO,
+    areas: obtenerAreas_()
+  };
+  if (ultima < CONFIG.FILA_INICIO) return resultado;
+
+  const valores = sh.getRange(CONFIG.FILA_INICIO, 1, ultima - CONFIG.FILA_INICIO + 1, sh.getLastColumn()).getDisplayValues();
+  const C = {};
+  Object.keys(CONFIG.COL).forEach(k => C[k] = colIdx_(CONFIG.COL[k]));
+  const v = (fila, k) => String(fila[C[k]] === undefined ? '' : fila[C[k]]).trim();
+
+  const filas = valores
+    .map((f, i) => ({ f: f, fila: CONFIG.FILA_INICIO + i }))
+    .filter(o => v(o.f, 'CHECK').toUpperCase() === 'TRUE')
+    .map(o => ({
+      fila: o.fila,
+      oficina: v(o.f, 'OFICINA'),
+      tipoDoc: v(o.f, 'TIPO_DOC'),
+      numDoc: v(o.f, 'NUM_DOC'),
+      asunto: v(o.f, 'ASUNTO'),
+      destinatario: v(o.f, 'DESTINATARIO'),
+      correoDest: v(o.f, 'CORREO_DEST'),
+      motivo: v(o.f, 'MOTIVO'),
+      region: v(o.f, 'REGION'),
+      responsable: v(o.f, 'RESPONSABLE')
+    }));
+
+  filas.sort((a, b) => a.region.localeCompare(b.region, 'es', { sensitivity: 'base' }));
+
+  resultado.filas = filas;
+  if (filas.length) {
+    resultado.responsable = filas[0].responsable;
+    resultado.oficina = filas[0].oficina;
+  }
+  return resultado;
+}
+
+function obtenerAreas_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.HOJA_CORREO);
+  if (!sh) return {};
+  const datos = sh.getDataRange().getDisplayValues();
+  if (!datos.length) return {};
+
+  const enc = datos[0].map(h => String(h).trim().toUpperCase());
+  let cArea = enc.indexOf(CONFIG.CORREO.ENCABEZADO_AREA);
+  if (cArea < 0) cArea = enc.indexOf('ÁREA');
+  if (cArea < 0) cArea = 0;
+  const cMail = colIdx_(CONFIG.CORREO.COL_CORREO);
+
+  const mapa = {};
+  for (let i = 1; i < datos.length; i++) {
+    const area = String(datos[i][cArea]).trim();
+    if (!area) continue;
+    const correos = String(datos[i][cMail] || '').split(/[;,\s]+/).filter(c => c.indexOf('@') > 0);
+    mapa[area] = mapa[area] || [];
+    correos.forEach(c => { if (mapa[area].indexOf(c) < 0) mapa[area].push(c); });
+  }
+  return mapa;
+}
+
+/* ---------- Envío ---------- */
+
+function limpiarCorreos_(lista) {
+  return (lista || [])
+    .map(c => String(c).trim())
+    .filter(c => c)
+    .filter((c, i, arr) => arr.indexOf(c) === i);
+}
+
+function enviarCorreo(p) {
+  const para = limpiarCorreos_(p.para);
+  const cc = limpiarCorreos_(p.cc);
+  const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!para.length) throw new Error('Indica al menos un destinatario.');
+  para.concat(cc).forEach(c => { if (!regex.test(c)) throw new Error('Correo no válido: ' + c); });
+  if (!p.asunto) throw new Error('El asunto está vacío.');
+
+  const adjuntos = (p.adjuntos || []).map(a =>
+    Utilities.newBlob(Utilities.base64Decode(a.base64), a.tipo, a.nombre));
+
+  const opciones = { htmlBody: p.html, name: CONFIG.NOMBRE_REMITENTE, attachments: adjuntos };
+  if (cc.length) opciones.cc = cc.join(',');
+  if (GmailApp.getAliases().indexOf(CONFIG.ALIAS_REMITENTE) > -1) opciones.from = CONFIG.ALIAS_REMITENTE;
+
+  GmailApp.sendEmail(para.join(','), p.asunto, 'Este mensaje requiere un cliente de correo compatible con HTML.', opciones);
+  registrarEnvio_(p.id, p.filas);
+  return { ok: true };
+}
+
+/** ID con fecha-hora-minutos-segundos (hora de Lima), generado al abrir la ventana. */
+function generarId_() {
+  return Utilities.formatDate(new Date(), 'America/Lima', 'yyyy-MM-dd-HH-mm-ss');
+}
+
+/** Escribe el ID en la columna BK de las filas enviadas y desmarca toda la columna X. */
+function registrarEnvio_(id, filas) {
+  try {
+    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.HOJA_NOTIF);
+    const colId = colIdx_(CONFIG.COL.ID) + 1;
+    const colCheck = colIdx_(CONFIG.COL.CHECK) + 1;
+
+    (filas || []).forEach(r => sh.getRange(r, colId).setNumberFormat('@').setValue(id));
+
+    const ultima = sh.getLastRow();
+    if (ultima >= CONFIG.FILA_INICIO) {
+      const rng = sh.getRange(CONFIG.FILA_INICIO, colCheck, ultima - CONFIG.FILA_INICIO + 1, 1);
+      rng.setValues(rng.getValues().map(r => [r[0] === true ? false : r[0]]));
+    }
+    SpreadsheetApp.flush();
+  } catch (e) {
+    throw new Error('El correo se envió, pero no se pudo registrar el ID ni desmarcar la columna X: ' + e.message);
+  }
+}

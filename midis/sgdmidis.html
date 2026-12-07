@@ -1,53 +1,82 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Buscador de Mesas de Partes Virtuales</title>
-  <link rel="stylesheet" href="estilos.css">
-</head>
-<body>
-  <header class="cabecera">
-    <div class="contenedor">
-      <h1>Mesas de Partes Virtuales</h1>
-      <p class="subtitulo">Busca una entidad por nombre o RUC y abre su enlace de trámite.</p>
-
-      <div class="buscador">
-        <label for="q" class="sr-only">Buscar por nombre o RUC</label>
-        <input id="q" type="search" placeholder="Ejemplo: hospital loreto, 20131370998, facilita"
-               autocomplete="off" spellcheck="false" autofocus>
-        <button id="limpiar" type="button" class="btn-limpiar" aria-label="Borrar búsqueda" hidden>&times;</button>
-      </div>
-
-      <div class="barra">
-        <div class="filtros" role="group" aria-label="Filtrar por tipo de acceso">
-          <button type="button" class="filtro activo" data-filtro="todos">Todos</button>
-          <button type="button" class="filtro" data-filtro="enlace">Con enlace web</button>
-          <button type="button" class="filtro" data-filtro="correo">Solo correo</button>
-        </div>
-        <p id="contador" class="contador" role="status" aria-live="polite"></p>
-      </div>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consolidador SGD · Gestión de Documentos y Mensajes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head><body>
+<header><img src="https://guias.servicios.gob.pe/static/escudo_text_gobpe_bicentenario_rojo.svg" alt="Gob.pe"><div><h1>OFICINA DE ATENCION AL CIUDADANO Y GESTION DOCUMENTAL</h1><p>ÁREA DE MENSAJERÍA</p></div></header>
+<nav id="menu"><button data-v="reporte" class="on">Reporte</button><button data-v="cargar" data-auth hidden>Cargar</button><button data-v="correo" data-auth hidden>Correo</button><span class="sp"></span><span id="who" hidden></span><button id="login" type="button">Iniciar sesión</button><button id="logout" type="button" hidden>Cerrar sesión</button></nav>
+<main>
+<div id="v-cargar" class="view" hidden>
+<section class="card">
+  <div id="drop" class="drop">Arrastra aquí la carpeta (o archivos)
+    <div class="btns">
+      <label class="btn">Elegir carpeta<input id="dir" type="file" webkitdirectory multiple hidden></label>
+      <label class="btn alt">Elegir archivos<input id="files" type="file" multiple accept=".xls,.xlsx" hidden></label>
     </div>
-  </header>
-
-  <main class="contenedor">
-    <div id="aviso" class="aviso" hidden></div>
-
-    <div class="tabla" role="table" aria-label="Resultados">
-      <div class="fila encabezado" role="row">
-        <div role="columnheader">RUC</div>
-        <div role="columnheader">Entidad</div>
-        <div role="columnheader">Mesa de partes</div>
-      </div>
-      <div id="resultados" role="rowgroup"></div>
+  </div>
+  <ul id="log"></ul>
+  <button id="dl" class="btn" disabled>Descargar NUEVOSGD_consolidado.xlsx</button>
+</section>
+</div>
+<div id="v-reporte" class="view">
+<p id="empty" class="card">Aún no hay datos. Inicia sesión y, en <b>Cargar</b>, selecciona la carpeta con los reportes.</p>
+<section id="dash" class="dash" hidden>
+<aside class="side">
+<button id="print" class="btn" type="button">Imprimir reporte</button>
+  <div class="card filters"><h2>Filtros</h2>
+    <div class="fgrid">
+      <label>Buscar<input id="f-q" type="search" placeholder="N° documento, asunto o destinatario"></label>
+      <label>Oficina<select id="f-oficina"></select></label>
+      <label>Estado<select id="f-estado"></select></label>
+      <label>Tipo de documento<select id="f-tipo"></select></label>
+      <label>Notificador (responsable)<select id="f-resp"></select></label>
+      <label>Ámbito<select id="f-ambito"></select></label>
+      <label>Envío a oficina: desde<input id="f-desde" type="date"></label>
+      <label>Envío a oficina: hasta<input id="f-hasta" type="date"></label>
+      <label>Asignado al notificador: desde<input id="f-adesde" type="date"></label>
+      <label>Asignado al notificador: hasta<input id="f-ahasta" type="date"></label>
     </div>
-
-    <p id="vacio" class="vacio" hidden>No hay resultados. Prueba con menos palabras o revisa el RUC.</p>
-    <button id="mas" type="button" class="btn-mas" hidden></button>
-  </main>
-
-  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-
-  <script src="app.js"></script>
-</body>
-</html>
+    <label class="chk" style="flex-direction:row;gap:8px;align-items:center;margin:8px 0"><input id="f-cartera" type="checkbox" checked> Incluir pendientes y recibidos (sin asignar) de cualquier fecha</label>
+    <p id="f-nota" class="nota" hidden></p>
+    <div class="fbar"><button id="f-clear" class="btn alt" type="button">Limpiar filtros</button><span id="cnt"></span></div>
+  </div>
+</aside>
+<div class="mainc">
+  <div class="hero"><div><div class="org">Área de notificaciones OACGD - MIDIS</div><h2>Reporte de Gestión de Documentos y Mensajes</h2><p id="hsub"></p></div></div>
+  <div id="ptitle"><div class="org">Área de notificaciones OACGD - MIDIS</div><h2>Reporte de Gestión de Documentos y Mensajes</h2><p id="psub" style="font-weight:700"></p><p id="pinfo"></p><p id="pfuente">Fuente: Sistema de Gestión Documental</p></div>
+  <div id="kpis" class="kpis"></div>
+  <div id="charts" class="grid g3"></div>
+  <div class="card" id="pvcard"><div class="bar"><h2>Vista previa</h2><span id="pvcnt"></span></div>
+    <div class="pvf">
+      <div class="fgrid">
+        <label>Buscar en la vista<input id="pv-q" type="search" placeholder="Documento, asunto, destinatario…"></label>
+        <label>Estado<select id="pv-est"></select></label>
+        <label>Notificador<select id="pv-resp"></select></label>
+        <label>Oficina<select id="pv-ofi"></select></label>
+        <label>Asignación<select id="pv-asig"><option value="">Todos</option><option value="A">Asignados</option><option value="S">Sin asignar</option></select></label>
+        <label>Filas por página<select id="pv-size"><option>25</option><option selected>50</option><option>100</option><option>200</option></select></label>
+      </div>
+      <div class="fbar"><button id="pv-clear" class="btn alt" type="button">Limpiar filtros de la vista</button><button id="pv-xls" class="btn alt" type="button">Descargar vista (.xlsx)</button></div>
+    </div>
+    <div class="scroll"><table id="tbl"></table></div>
+    <div class="pager"><button id="pv-prev" class="btn alt" type="button">« Anterior</button><span id="pv-pg"></span><button id="pv-next" class="btn alt" type="button">Siguiente »</button></div></div>
+  <p id="fuente">Fuente: Sistema de Gestión Documental</p>
+</div>
+</section>
+</div>
+<div id="v-correo" class="view" hidden>
+  <div class="card"><div class="mailbar"><label>Asunto<input id="mailsubj" type="text"></label><button id="mailcopy" class="btn" type="button">Copiar correo</button></div>
+    <p id="mailmsg" class="hint">Se arma con los datos del Reporte (respeta los filtros). Copia y pega en tu correo, o toma una captura del recuadro blanco.</p></div>
+  <div class="card mailwrap"><div id="mailbody"><p>Carga el reporte en la pestaña <b>Cargar</b> para generar el correo.</p></div></div>
+</div>
+</main>
+<div id="lg" class="modal" hidden><form id="lgf" class="card" autocomplete="on"><h2>Iniciar sesión</h2>
+  <label>Usuario<input id="lg-u" type="text" autocomplete="username" required></label>
+  <label>Contraseña<input id="lg-p" type="password" autocomplete="current-password" required></label>
+  <p id="lg-m" class="hint" role="alert"></p>
+  <div class="btns"><button class="btn" type="submit">Ingresar</button><button id="lg-c" class="btn alt" type="button">Cancelar</button></div></form></div>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>
