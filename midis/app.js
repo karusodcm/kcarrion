@@ -36,7 +36,12 @@ function dropPlaceholders(){const i=hIdx(),iD=i[nk('NRO DOCUMENTO')],iT=i[nk('DE
 // Principal RPTDOCUMENTOSAL_*: columnas A,B,D,E,F,G,H,I,J,K,L,Q,AD (+ FECHA ENV. OFI. para los gráficos por fecha)
 const KEEP_MAIN=['OFICINA','ÁMBITO','TIPO MENSAJERO','RESPONSABLE DEL ENVÍO','NRO ORDEN/ GUÍA','TIPO DOCUMENTO','NRO DOCUMENTO','ASUNTO','DESTINATARIO','TIP. PERSONA','UBIGEO DESTINO','FECHA ENVÍO MSJ.','ESTADO','FECHA ENV. OFI.'];
 const MAIN_OK=['ENVIADO','ENTREGADO','DEVUELTO'],PEND_OK=['PENDIENTE','RECIBIDO','ENVIADO PARCIAL','ENTREGADO PARCIAL'];
-async function handle(list){$('log').innerHTML='';const files=[...list].filter(f=>/\.xlsx?$/i.test(f.name)&&!f.name.startsWith('~$')).sort((a,b)=>a.name.localeCompare(b.name));
+// Indicador de carga: lectura de archivos grandes (bloquea el hilo, por eso se cede el control para que se pinte antes de leer)
+const cargando=async t=>{let o=$('loading');if(!o){o=document.createElement('div');o.id='loading';o.setAttribute('role','status');o.setAttribute('aria-live','polite');o.innerHTML='<div class="lbox"><div class="spin"></div><b>Cargando…</b><span id="ltxt"></span></div>';document.body.appendChild(o)}
+ o.hidden=false;$('ltxt').textContent=t||'';await new Promise(r=>setTimeout(r,30))};
+const finCarga=()=>{const o=$('loading');if(o)o.hidden=true};
+async function handle(list){await cargando('Leyendo archivos, esto puede tardar unos segundos');try{await handleInner(list)}finally{finCarga()}}
+async function handleInner(list){$('log').innerHTML='';const files=[...list].filter(f=>/\.xlsx?$/i.test(f.name)&&!f.name.startsWith('~$')).sort((a,b)=>a.name.localeCompare(b.name));
  if(!files.length)return log('No se encontraron archivos .xls/.xlsx','err');
  S.all=[];S.part=new Set();S.sec=new Map();S.pri=new Set();
  const tpl=files.find(f=>/NUEVOSGD/i.test(f.name));
@@ -48,6 +53,7 @@ async function handle(list){$('log').innerHTML='';const files=[...list].filter(f
   }catch(e){log('No se pudo leer '+tpl.name+': '+e.message,'err')}}
  // los archivos van en orden de nombre (fecha/hora): el más reciente actualiza a los anteriores
  for(const f of files){if(f===tpl)continue;
+  await cargando('Procesando '+f.name);
   try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
    const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
    const hr=aoa.find(r=>r.filter(c=>String(c).trim()!=='').length>5)||[];
@@ -62,7 +68,7 @@ async function handle(list){$('log').innerHTML='';const files=[...list].filter(f
     log(`${f.name} (principal): ${rows.length} de ${all.length} filas con estado ENVIADO / ENTREGADO / DEVUELTO · ${a} nuevos, ${u} actualizados`,'ok')}
    else log(f.name+': no es un reporte de Gestión de Documentos, se omite','err')
   }catch(e){log(f.name+': '+e.message,'err')}}
- propagaPend();verifica();
+ await cargando('Calculando el reporte…');propagaPend();verifica();
  const q=dropPlaceholders();if(q)log(`${q} documentos sin destinatario se reemplazaron por sus registros por destinatario`,'ok');
  log(`Total: ${S.all.length} registros · ${new Set(S.all.map(r=>nk(r[hIdx()[nk('NRO DOCUMENTO')]]))).size} documentos`);
  $('dl').disabled=!S.all.length;dashboard()}
@@ -103,6 +109,8 @@ const stU=r=>{const e=stRaw(r);return PARC[e]?(asig(r)?PARC[e]:RP):e};
 const pendSt=r=>(PARC[stRaw(r)]||(S.part&&S.part.has(nk(r[iN()]))))?RP:stU(r);
 const hasSt=(r,v)=>stU(r)===v||((Number(r[iP()])||0)>0&&pendSt(r)===v);
 const asig=r=>r[iM()]!=='';
+// Fecha del registro para los gráficos por día/mes: asignado = FECHA ENVÍO MSJ. (RPTDOCUMENTOSAL, col. Q); sin asignar = FECHA ENV. OFICINA (RPTDOCMSJ, col. Q)
+const fReg=()=>F.all.map(r=>fmt(asig(r)?r[iM()]:r[iO()]));
 const estados=()=>{const s=new Set();S.all.forEach(r=>{s.add(stU(r));if((Number(r[iP()])||0)>0)s.add(pendSt(r))});s.delete('');return [...ORD.filter(x=>s.has(x)),...[...s].filter(x=>!ORD.includes(x)).sort()]};
 const nDocs=rows=>new Set(rows.map(r=>nk(r[iN()]))).size;
 // por estado: documentos, destinos asignados (filas con fecha de envío msj.), destinos que faltan asignar y destinos totales
@@ -159,11 +167,15 @@ function mailAs(){const g=grupos();
 const PAL=['#1363D0','#1B9D6B','#D75600','#5D2EE5','#FFD147','#DC362E','#4597E8'],pcol=(l,i)=>l==='(vacío)'?'#8A94A2':PAL[i%PAL.length];
 function donut(title,data){const tot=data.reduce((s,d)=>s+d[1],0);
  if(!tot)return `<div class="card"><h2>${title}</h2><small>Sin datos</small></div>`;
- const R=58,C=2*Math.PI*R;let off=0;
- const segs=data.map(([l,n,c])=>{const len=n/tot*C,s=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${c}" stroke-width="26" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"><title>${esc(l)}: ${n} (${pc(n,tot)})</title></circle>`;off+=len;return s}).join('');
- return `<div class="card"><h2>${title}</h2><div class="dn"><svg viewBox="0 0 160 160" width="150" height="150" role="img" aria-label="${esc(title)}"><g transform="rotate(-90 80 80)"><circle r="${R}" cx="80" cy="80" fill="none" stroke="#EDF0F4" stroke-width="26"/>${segs}</g><text x="80" y="82" text-anchor="middle" font-size="26" font-weight="800" fill="#184397">${tot}</text><text x="80" y="100" text-anchor="middle" font-size="11" fill="#555869">destinos</text></svg><ul class="lg">${data.map(([l,n,c])=>`<li><i style="background:${c}"></i><span title="${esc(l)}">${esc(l)}</span><b>${n}</b><em>${pc(n,tot)}</em></li>`).join('')}</ul></div></div>`}
-function columns(title,data,span,note){const tot=data.reduce((s,d)=>s+d[1],0),mx=Math.max(1,...data.map(d=>d[1])),ev=data.length>16?2:1;
- return `<div class="card${span?' span2':''}"><h2>${title}</h2>${note?`<p class="hint" style="margin:-4px 0 6px">${note}</p>`:''}<div class="cols">${data.map(([l,n],i)=>`<div class="col" title="${l}: ${n} (${pc(n,tot)})"><b>${n}</b><i style="height:${Math.max(2,Math.round(n/mx*150))}px"></i><span>${i%ev?'':l.slice(0,5)}</span></div>`).join('')||'<small>Sin datos</small>'}</div></div>`}
+ const R=62,C=2*Math.PI*R;let off=0;
+ const segs=data.map(([l,n,c])=>{const len=n/tot*C,s=`<circle r="${R}" cx="80" cy="80" fill="none" stroke="${c}" stroke-width="18" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}"><title>${esc(l)}: ${n} (${pc(n,tot)})</title></circle>`;off+=len;return s}).join('');
+ return `<div class="card"><h2>${title}</h2><div class="dn"><svg viewBox="0 0 160 160" width="150" height="150" role="img" aria-label="${esc(title)}"><g transform="rotate(-90 80 80)"><circle r="${R}" cx="80" cy="80" fill="none" stroke="#EDF0F4" stroke-width="18"/>${segs}</g><text x="80" y="82" text-anchor="middle" font-size="26" font-weight="800" fill="#184397">${tot}</text><text x="80" y="100" text-anchor="middle" font-size="11" fill="#555869">destinos</text></svg><ul class="lg">${data.map(([l,n,c])=>`<li><i style="background:${c}"></i><span title="${esc(l)}">${esc(l)}</span><b>${n}</b><em>${pc(n,tot)}</em></li>`).join('')}</ul></div></div>`}
+// Leyenda de estados (glosario ejecutivo); solo se listan los estados presentes en los datos
+const EDEF={ENTREGADO:'Documento notificado y recibido por el destinatario.',DEVUELTO:'No se pudo entregar; retornó a la oficina.',ENVIADO:'Con notificador asignado, en ruta de entrega.',FINALIZADO:'Proceso de notificación concluido.',OBSERVADO:'Con observación por subsanar antes de continuar.',RECIBIDO:'Recibido en mensajería, aún sin notificador asignado.',[RP]:'Parte de los destinos ya tiene notificador; el resto aún no.',PENDIENTE:'Registrado, falta su recepción para asignarlo.'};
+function leyenda(g){const f=l=>l.filter(e=>EDEF[e]).map(e=>`<li><i style="background:${ec(e)}"></i><div><b>${cap(e)}</b><span>${EDEF[e]}</span></div></li>`).join('');
+ return `<div class="card leyenda"><h2>Leyenda de estados</h2><h4>Asignados</h4><ul>${f(g.A)}</ul><h4>Sin asignar</h4><ul>${f(g.B)}</ul></div>`}
+function columns(title,data,span,note,lw){lw=lw||5;const tot=data.reduce((s,d)=>s+d[1],0),mx=Math.max(1,...data.map(d=>d[1])),ev=data.length>16?2:1;
+ return `<div class="card${span?' span2':''}"><h2>${title}</h2>${note?`<p class="hint" style="margin:-4px 0 6px">${note}</p>`:''}<div class="cols">${data.map(([l,n],i)=>`<div class="col" title="${l}: ${n} (${pc(n,tot)})"><b>${n}</b><i style="height:${Math.max(2,Math.round(n/mx*150))}px"></i><span>${i%ev?'':l.slice(0,lw)}</span></div>`).join('')||'<small>Sin datos</small>'}</div></div>`}
 function stacked(title,span){const rows=resumen().filter(x=>!x[2]&&x[0]!=='TOTAL DESTINOS').slice(0,10),es=estados().filter(e=>rows.some(r=>r[1].s[e])),mx=Math.max(1,...rows.map(r=>r[1].t));
  return `<div class="card${span?' span2':''}"><h2>${title}</h2><p class="hint" style="margin:-4px 0 6px">Cada unidad es un destino asignado al notificador.</p><div class="leg">${es.map(e=>`<i style="background:${ec(e)};margin-left:0"></i><span style="margin-right:10px">${cap(e)}</span>`).join('')}</div>${rows.map(([n,o])=>`<div class="sb"><span class="l" title="${esc(n)}">${esc(n)}</span><span class="t">${es.map(e=>o.s[e]?`<i style="width:${o.s[e]/mx*100}%;background:${ec(e)}" title="${cap(e)}: ${o.s[e]}"></i>`:'').join('')}</span><span class="n">${o.t}</span></div>`).join('')||'<small>Sin datos</small>'}</div>`}
 const sec=t=>`<h3 class="sec">${t}</h3>`;
@@ -194,12 +206,12 @@ function render(){applyFilters();notaFechas();const g=grupos(),T=g.st.t||0;
  $('hsub').textContent=subTxt();
  const est=g.es.map(e=>[cap(e),g.m[e]?g.m[e].dest:0,ec(e)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  const amb=counts(colA('ÁMBITO')).map(([l,n],i)=>[l,n,pcol(l,i)]);
- const fechas=counts(col('FECHA ENV. OFI.')).filter(d=>d[0]!=='(vacío)').sort((a,b)=>a[0].split('/').reverse().join().localeCompare(b[0].split('/').reverse().join())).slice(-31);
- $('charts').innerHTML=sec('Estado')+donut('ASIGNADOS',est.filter(x=>GA.includes(x[0].toUpperCase())))+donut('SIN ASIGNAR',est.filter(x=>!GA.includes(x[0].toUpperCase())))+sec('Documentos por notificador y estado')+stacked('Documentos por notificador y estado',1)
-  +sec('Evolución y distribución')+(SAMEDAY?columns('Destinos de la jornada (fechas unidas)',[[dmy(SAMEDAY),pesoDest(F.all)]],1,`Enviados a la oficina ese día: ${pesoDest(F.all.filter(r=>d10(r[iO()])===SAMEDAY))} · Recibidos antes y asignados ese día: ${pesoDest(F.all.filter(r=>d10(r[iO()])!==SAMEDAY))}`):columns('Registros por fecha de envío a oficina',fechas,1))+donut('Destinos asignados por ámbito',amb)
-  +chartO()+chart('Registros por tipo de documento',counts(col('TIPO DOCUMENTO')))+chart('Destinos asignados por departamento de destino (top 8)',counts(colA('UBIGEO DESTINO').map(u=>(u.split('/')[0]||'').trim()),8))
-  +sec('Tablas de detalle')+chartAs()+chartR()
-  +sec('Otras distribuciones')+chart('Destinos asignados por tipo de mensajero',counts(colA('TIPO MENSAJERO')))+chart('Destinos asignados por tipo de envío',counts(colA('TIPO ENVÍO')))+chart('Destinos asignados por tipo de persona',counts(colA('TIP. PERSONA')))+chart('Registros por modalidad de destinatario',counts(col('MODALIDAD DESTINATARIO').filter(Boolean)));
+ const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],meses=Object.entries(counts(fReg()).filter(d=>d[0]!=='(vacío)').reduce((a,[f,n])=>{const [,m,y]=f.split('/');if(y)a[y+'-'+m]=(a[y+'-'+m]||0)+n;return a},{})).sort((a,b)=>a[0].localeCompare(b[0])).slice(-12).map(([k,n])=>{const [y,m]=k.split('-');return [MES[+m-1]+' '+y.slice(2),n]});
+ const fechas=counts(fReg()).filter(d=>d[0]!=='(vacío)').sort((a,b)=>a[0].split('/').reverse().join().localeCompare(b[0].split('/').reverse().join())).slice(-31);
+ $('charts').innerHTML=sec('Estado')+donut('ASIGNADOS',est.filter(x=>GA.includes(x[0].toUpperCase())))+donut('SIN ASIGNAR',est.filter(x=>!GA.includes(x[0].toUpperCase())))+leyenda(g)+sec('Clasificación')+chart('TIPO DE MENSAJERO',counts(colA('TIPO MENSAJERO')))+chart('TIPO DE DOCUMENTO',counts(col('TIPO DOCUMENTO')))+chart('TIPO DE PERSONA',counts(colA('TIP. PERSONA')))+sec('Distribución')+stacked('Documentos por notificador y estado',1)+chartO()
+  +sec('Evolución y distribución')+(SAMEDAY?columns('Destinos de la jornada (fechas unidas)',[[dmy(SAMEDAY),pesoDest(F.all)]],1,`Enviados a la oficina ese día: ${pesoDest(F.all.filter(r=>d10(r[iO()])===SAMEDAY))} · Recibidos antes y asignados ese día: ${pesoDest(F.all.filter(r=>d10(r[iO()])!==SAMEDAY))}`):columns('Registros por día',fechas,1))+columns('Registros por mes',meses,0,'',6)
+  
+  +sec('Ubicación')+donut('Destinos asignados por ámbito',amb)+chart('Destinos asignados por departamento de destino (top 8)',counts(colA('UBIGEO DESTINO').map(u=>(u.split('/')[0]||'').trim()),8))+sec('Tablas de detalle')+chartAs()+chartR();
  preview();mail()}
 // ---- Vista previa: filtros propios (se aplican sobre lo ya filtrado arriba), orden por columna y paginación ----
 const PV={sort:-1,dir:1,page:0};
