@@ -197,11 +197,12 @@ const EXP_DEST='Destino = cada destinatario al que se debe notificar; un documen
 function render(){applyFilters();notaFechas();const g=grupos(),T=g.st.t||0;
  const aa=g.A.map(e=>cap(e)+' '+(g.m[e]?g.m[e].asig:0)).join(' · '),fa=g.B.map(e=>cap(e)+' '+(g.m[e]?g.m[e].falta:0)).join(' · ');
  const nNot=new Set(F.all.filter(asig).map(r=>String(r[iR()]).trim()).filter(Boolean)).size;
+ const dA=nDocs(F.all.filter(asig)),dF=nDocs(F.all.filter(r=>(Number(r[iP()])||0)>0));   // documentos que representan los destinos asignados / sin asignar (un parcial cuenta en ambos)
  const k=[['Total destinos',T,`${g.st.d} documentos`,'#DC362E',null,`${g.st.a} asignados + ${g.st.f} sin asignar`,EXP_DEST],
-  ['Asignados',g.st.a,`${pc(g.st.a,T)} del total`,ec('FINALIZADO'),T?g.st.a/T*100:0,`${aa} · En documentos parciales ${g.sb.a}`,'Destinos que ya tienen notificador.'],
-  ['Sin asignar',g.st.f,`${pc(g.st.f,T)} del total`,'#D75600',null,fa,'Destinos que aún esperan notificador.'],
+  ['Asignados',g.st.a,`${pc(g.st.a,T)} del total · ${dA} documentos`,ec('FINALIZADO'),T?g.st.a/T*100:0,`${aa} · En documentos parciales ${g.sb.a}`,`Destinos que ya tienen notificador (${dA} documentos).`],
+  ['Sin asignar',g.st.f,`${pc(g.st.f,T)} del total · ${dF} documentos`,'#D75600',null,fa,`Destinos que aún esperan notificador (${dF} documentos).`],
   ['Notificadores',nNot,'con destinos asignados','#1363D0',null,'','Personal con destinos asignados.']];
- $('kpis').innerHTML=k.map(([l,n,x,c,p,t,e])=>`<div class="kpi" style="border-top-color:${c}" title="${esc(t)}"><b>${n}</b><span>${l}</span><small>${x}</small>${p!==null?`<div class="kb"><i style="width:${p}%"></i></div>`:''}<small class="exp">${e}</small></div>`).join('');
+ $('kpis').innerHTML=k.map(([l,n,x,c,p,t,e])=>`<div class="kpi" style="--kc:${c}" title="${esc(t)}"><b>${n}</b><span>${l}</span><small>${x}</small>${p!==null?`<div class="kb"><i style="width:${p}%"></i></div>`:''}<small class="exp">${e}</small></div>`).join('');
  const ds=F.all.map(r=>r[iO()]).filter(d=>d instanceof Date).sort((a,b)=>a-b),hoy=new Date().toLocaleDateString('es-PE');
  $('hsub').textContent=subTxt();
  const est=g.es.map(e=>[cap(e),g.m[e]?g.m[e].dest:0,ec(e)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
@@ -300,7 +301,7 @@ function mail(){const box=$('mailbody');if(!S.all.length){box.innerHTML='<p>Carg
  const act=FLT.concat([['f-desde','Envío a oficina desde'],['f-hasta','Envío a oficina hasta'],['f-adesde','Asignado desde'],['f-ahasta','Asignado hasta']]).map(([id,l])=>$(id).value?l+': '+$(id).value:'').filter(Boolean);
  const g=grupos(),sty='font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#26292E;',stt=e=>g.m[e]?g.m[e].dest:0;
  const nNot=new Set(F.all.filter(asig).map(r=>String(r[iR()]).trim()).filter(Boolean)).size,pA=pc(g.st.a,g.st.t),pF=pc(g.st.f,g.st.t);
- const kp=[['Total de destinos',g.st.t,g.st.d+' documentos','#26292E',EXP_DEST],['Asignados',g.st.a,pA+' del total',ec('ENTREGADO'),'Destinos que ya tienen notificador.'],['Sin asignar',g.st.f,pF+' del total','#D75600','Destinos que aún esperan notificador.'],['Notificadores',nNot,'con destinos asignados','#1363D0','Personal con destinos asignados.']];
+ const kp=[['Total de destinos',g.st.t,g.st.d+' documentos','#26292E',EXP_DEST],['Asignados',g.st.a,pA+' del total · '+nDocs(F.all.filter(asig))+' documentos',ec('ENTREGADO'),'Destinos que ya tienen notificador.'],['Sin asignar',g.st.f,pF+' del total · '+nDocs(F.all.filter(r=>(Number(r[iP()])||0)>0))+' documentos','#D75600','Destinos que aún esperan notificador.'],['Notificadores',nNot,'con destinos asignados','#1363D0','Personal con destinos asignados.']];
  const kpis=`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-family:Arial,sans-serif"><tr>${kp.map(([l,v,x,c,ex],i)=>`<td width="25%" style="padding:0 ${i<3?'6px':'0'} 0 ${i?'6px':'0'}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #DEE3EA;border-top:4px solid ${c};background:#FFFFFF"><tr><td align="center" style="padding:12px 4px 2px;font-size:28px;font-weight:bold;color:${c}">${v}</td></tr><tr><td align="center" style="padding:0 4px;font-size:12px;font-weight:bold;color:#26292E">${l}</td></tr><tr><td align="center" style="padding:0 4px 4px;font-size:11px;color:#555869">${x}</td></tr><tr><td align="center" style="padding:4px 6px 10px;font-size:10px;color:#555869;border-top:1px dashed #DEE3EA">${ex}</td></tr></table></td>`).join('')}</tr></table>`;
  const sub=$('mailsubj');if(!sub.dataset.edit)sub.value=`Reporte de notificaciones – Gestión de Documentos (${hoy})`;
  const est=g.es.map(e=>[e,stt(e)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
