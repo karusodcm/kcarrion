@@ -337,8 +337,8 @@ function mailChartG(t,groups){const mx=Math.max(1,...groups.flatMap(g=>g[1].map(
  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px;font-family:Arial,sans-serif"><tr><td colspan="3" style="font-size:14px;font-weight:bold;color:#26292E;padding:0 0 6px;border-bottom:2px solid #DC362E">${t}</td></tr>`
  +groups.map(([g,data])=>(g?`<tr><td colspan="3" style="padding:8px 0 2px;font-size:12px;font-weight:bold;color:#555869">${g}</td></tr>`:'')+data.map(([l,n])=>{const w=Math.max(1,Math.round(n/mx*100));return `<tr><td width="38%" style="padding:4px 8px 4px 0;font-size:12px;color:#26292E">${esc(cap(l))}</td><td style="padding:4px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="${w}%" bgcolor="${ec(l)}" style="background:${ec(l)};height:14px;line-height:14px;font-size:1px">&nbsp;</td><td style="font-size:1px">&nbsp;</td></tr></table></td><td width="90" align="right" style="padding:4px 0 4px 6px;font-size:12px;font-weight:bold;color:#26292E">${n} <span style="font-weight:normal;color:#555869">(${pc(n,tot)})</span></td></tr>`}).join('')).join('')+'</table>'}
 
-const DC='#1363D0',OT='Registros por oficina (top 8)';
-function offices(){return counts(col('OFICINA'),8)}
+const DC='#1363D0',OT='Destinos asignados por oficina (top 8)';
+function offices(){return counts(colA('OFICINA'),8)}   // solo destinos asignados: el total coincide con el KPI «Asignados»
 function chartO(){const L=offices(),mx=Math.max(1,...L.map(o=>o[1])),tot=L.tot||0;
  return `<div class="card"><h2>${OT}</h2>${L.map(([o,t])=>`<div class="of" title="${t} registros"><div class="ol">${esc(o)}</div><div class="row s"><span class="t"><div class="f" style="width:${t/mx*100}%;background:${DC}"></div></span><span class="n">${t}<em>${pc(t,tot)}</em></span></div></div>`).join('')||'<small>Sin datos</small>'}</div>`}
 function mailChartO(){const L=offices(),mx=Math.max(1,...L.map(o=>o[1])),tot=L.tot||0;
