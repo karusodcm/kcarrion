@@ -357,9 +357,10 @@ async function autoCarpeta(){
  if(!names.length)try{const r=await fetch('./',{cache:'no-store'});if(r.ok){const d=new DOMParser().parseFromString(await r.text(),'text/html');
   names=[...d.querySelectorAll('a[href]')].map(a=>decodeURIComponent(a.getAttribute('href').split('?')[0].split('/').pop())).filter(n=>/\.xlsx?$/i.test(n))}}catch(e){}
  names=[...new Set(names)].filter(n=>!n.startsWith('~$'));
- if(!names.length){log('No se pudo leer la carpeta automáticamente. Crea «archivos.json» con la lista de archivos .xls/.xlsx o usa Cargar.','err');return}
+ if(!names.length){sinDatos();log('No se pudo leer la carpeta automáticamente. Crea «archivos.json» con la lista de archivos .xls/.xlsx o usa Cargar.','err');return}
  const files=[];
  for(const n of names){try{const r=await fetch(encodeURIComponent(n),{cache:'no-store'});if(r.ok)files.push(new File([await r.blob()],n))}catch(e){}}
- if(files.length)handle(files)
+ if(files.length)handle(files);else sinDatos()
 }
+function sinDatos(){const e=$('empty');if(e)e.textContent='No se encontraron datos para cargar.'}
 autoCarpeta();
