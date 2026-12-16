@@ -47,8 +47,13 @@ function campo(string $nombre): string {
 
 function conectado(): bool { return isset($_SESSION['uid']); }
 
+// Poner en true cuando se quiera exigir inicio de sesión para ver los temas.
+const LOGIN_OBLIGATORIO = false;
+
+function puede_ver(): bool { return !LOGIN_OBLIGATORIO || conectado(); }
+
 function exigir_login(): void {
-    if (!conectado()) { header('Location: login.php'); exit; }
+    if (LOGIN_OBLIGATORIO && !conectado()) { header('Location: login.php'); exit; }
 }
 
 function iniciar_sesion(int $id, string $nombre): void {

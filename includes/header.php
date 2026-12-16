@@ -12,7 +12,7 @@
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menú</button>
   <nav id="menu">
     <a href="index.php">Inicio</a>
-    <?php if (conectado()): ?>
+    <?php if (puede_ver()): ?>
       <a href="tema.php?t=depresion">Depresión</a>
       <a href="tema.php?t=ansiedad">Ansiedad</a>
       <a href="tema.php?t=estres">Estrés</a>
