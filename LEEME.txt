@@ -1,0 +1,21 @@
+INSTALACIÓN
+
+En tu computadora (XAMPP):
+1. Copia la carpeta web-psicologia en C:\xampp\htdocs\
+2. Inicia Apache y MySQL.
+3. En http://localhost/phpmyadmin crea la base "psicologia" e importa sql/base_datos.sql
+4. Abre http://localhost/web-psicologia/
+
+En un hosting (cPanel):
+1. Crea la base de datos y un usuario MySQL, y dale permisos sobre la base.
+2. En phpMyAdmin importa sql/base_datos.sql
+3. Edita includes/config.php con el nombre de la base, usuario y contraseña.
+4. Sube los archivos a public_html (incluidos los .htaccess).
+5. Activa el certificado SSL para que funcione con https.
+
+Requiere PHP 8.0 o superior.
+
+Antes de publicar:
+- Pide a un psicólogo colegiado que revise los textos.
+- Publica una política de privacidad (Ley 29733 de Protección de Datos Personales).
+- No hay recuperación de contraseña todavía.
