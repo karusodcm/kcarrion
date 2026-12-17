@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 460" role="img" aria-labelledby="t">
+  <title id="t">Tres personas juntas, abrazadas bajo una luz cálida</title>
+  <defs>
+    <radialGradient id="luz" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fab45b" stop-opacity=".55"/>
+      <stop offset=".6" stop-color="#fab45b" stop-opacity=".15"/>
+      <stop offset="1" stop-color="#fab45b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Luz y anillos -->
+  <circle cx="280" cy="230" r="215" fill="url(#luz)"/>
+  <circle cx="280" cy="230" r="170" stroke="#a58bff" stroke-opacity=".3" fill="none"/>
+  <circle cx="280" cy="230" r="220" stroke="#a58bff" stroke-opacity=".18" fill="none"/>
+  <ellipse cx="280" cy="402" rx="200" ry="16" fill="#673de6" fill-opacity=".18"/>
+
+  <!-- Persona izquierda -->
+  <rect x="140" y="255" width="92" height="147" rx="46" fill="#2dd4bf"/>
+  <circle cx="186" cy="225" r="32" fill="#d9a077"/>
+  <path d="M154 222a32 32 0 0 1 64 0c-12-12-52-12-64 0z" fill="#1d3b38"/>
+
+  <!-- Persona derecha -->
+  <rect x="332" y="248" width="96" height="154" rx="48" fill="#fab45b"/>
+  <circle cx="380" cy="214" r="33" fill="#8d5a3b"/>
+  <path d="M347 211a33 33 0 0 1 66 0c-12-14-54-14-66 0z" fill="#3b2314"/>
+
+  <!-- Persona central -->
+  <rect x="224" y="206" width="112" height="196" rx="56" fill="#673de6"/>
+  <circle cx="280" cy="166" r="38" fill="#f2c6a0"/>
+  <path d="M242 162a38 38 0 0 1 76 0c-14-14-62-14-76 0z" fill="#2b1a63"/>
+
+  <!-- Brazos que abrazan -->
+  <path d="M236 266C214 260 200 270 192 292" stroke="#673de6" stroke-width="22" stroke-linecap="round" fill="none"/>
+  <path d="M326 270C346 262 358 270 364 290" stroke="#673de6" stroke-width="22" stroke-linecap="round" fill="none"/>
+  <path d="M338 296C318 290 308 300 302 316" stroke="#fab45b" stroke-width="18" stroke-linecap="round" fill="none"/>
+
+  <!-- Corazón -->
+  <path d="M280 120c-26-18-36-32-36-46a20 20 0 0 1 36-12 20 20 0 0 1 36 12c0 14-10 28-36 46z" fill="#fb7185"/>
+
+  <!-- Destellos -->
+  <g fill="#a58bff">
+    <path d="M120 150l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/>
+    <path d="M452 128l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+    <path d="M478 300l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+    <path d="M92 330l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+  </g>
+  <g fill="#2dd4bf" fill-opacity=".7">
+    <circle cx="170" cy="100" r="5"/><circle cx="420" cy="70" r="4"/><circle cx="500" cy="210" r="5"/><circle cx="60" cy="240" r="4"/>
+  </g>
+</svg>

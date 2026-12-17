@@ -3,4 +3,4 @@
 const DB_DSN  = 'mysql:host=localhost;dbname=psicologia;charset=utf8mb4';
 const DB_USER = 'root';
 const DB_PASS = '';
-const SITIO   = 'Mente en Calma';
+const SITIO   = 'KCARRION';

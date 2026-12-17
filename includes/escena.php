@@ -1,0 +1,17 @@
+<?php // Paisaje decorativo del hero. ?>
+<svg class="escena" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+<defs>
+  <linearGradient id="bruma" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" style="stop-color:var(--fondo);stop-opacity:0"/>
+    <stop offset=".55" style="stop-color:var(--fondo);stop-opacity:.75"/>
+    <stop offset="1" style="stop-color:var(--fondo);stop-opacity:0"/>
+  </linearGradient>
+</defs>
+  <path class="m1" d="M0 190L140 140L300 110L430 150L560 120L720 70L880 120L1040 100L1200 140L1340 95L1440 130V300H0Z"/>
+  <path class="m2" d="M0 232Q200 170 420 200T800 190T1200 180T1440 200V300H0Z"/>
+  <rect x="0" y="150" width="1440" height="120" fill="url(#bruma)"/>
+  <g class="aves"><path d="M360 70q10-10 20 0q10-10 20 0"/><path d="M1090 52q8-8 16 0q8-8 16 0"/><path d="M1240 96q6-6 12 0q6-6 12 0"/></g>
+  <path class="m3" d="M0 262Q360 244 720 258T1440 252V300H0Z"/>
+  <g class="arbol"><path d="M24 204 l13.4 25.6 h-4.9 l7.3 19.2 h-6.1 l8.5 19.2 h-36.5 l8.5 -19.2 h-6.1 l7.3 -19.2 h-4.9z"/></g><g class="arbol"><path d="M62 182 l18.0 34.4 h-6.5 l9.8 25.8 h-8.2 l11.4 25.8 h-49.0 l11.4 -25.8 h-8.2 l9.8 -25.8 h-6.5z"/></g><g class="arbol"><path d="M104 198 l14.6 28.0 h-5.3 l8.0 21.0 h-6.7 l9.3 21.0 h-39.9 l9.3 -21.0 h-6.7 l8.0 -21.0 h-5.3z"/></g><g class="arbol"><path d="M142 216 l10.9 20.8 h-4.0 l5.9 15.6 h-4.9 l6.9 15.6 h-29.6 l6.9 -15.6 h-4.9 l5.9 -15.6 h-4.0z"/></g><g class="arbol"><path d="M250 220 l10.0 19.2 h-3.6 l5.5 14.4 h-4.6 l6.4 14.4 h-27.4 l6.4 -14.4 h-4.6 l5.5 -14.4 h-3.6z"/></g><g class="arbol"><path d="M290 206 l13.0 24.8 h-4.7 l7.1 18.6 h-5.9 l8.2 18.6 h-35.3 l8.2 -18.6 h-5.9 l7.1 -18.6 h-4.7z"/></g><g class="arbol"><path d="M330 224 l9.2 17.6 h-3.3 l5.0 13.2 h-4.2 l5.9 13.2 h-25.1 l5.9 -13.2 h-4.2 l5.0 -13.2 h-3.3z"/></g><g class="arbol"><path d="M560 228 l8.4 16.0 h-3.0 l4.6 12.0 h-3.8 l5.3 12.0 h-22.8 l5.3 -12.0 h-3.8 l4.6 -12.0 h-3.0z"/></g><g class="arbol"><path d="M1130 222 l9.6 18.4 h-3.5 l5.2 13.8 h-4.4 l6.1 13.8 h-26.2 l6.1 -13.8 h-4.4 l5.2 -13.8 h-3.5z"/></g><g class="arbol"><path d="M1288 216 l10.9 20.8 h-4.0 l5.9 15.6 h-4.9 l6.9 15.6 h-29.6 l6.9 -15.6 h-4.9 l5.9 -15.6 h-4.0z"/></g><g class="arbol"><path d="M1334 198 l14.6 28.0 h-5.3 l8.0 21.0 h-6.7 l9.3 21.0 h-39.9 l9.3 -21.0 h-6.7 l8.0 -21.0 h-5.3z"/></g><g class="arbol"><path d="M1376 176 l19.2 36.8 h-7.0 l10.5 27.6 h-8.7 l12.2 27.6 h-52.4 l12.2 -27.6 h-8.7 l10.5 -27.6 h-7.0z"/></g><g class="arbol"><path d="M1416 202 l13.8 26.4 h-5.0 l7.5 19.8 h-6.3 l8.8 19.8 h-37.6 l8.8 -19.8 h-6.3 l7.5 -19.8 h-5.0z"/></g><g class="arbol lejos"><path d="M430 222 l8.4 16.0 h-3.0 l4.6 12.0 h-3.8 l5.3 12.0 h-22.8 l5.3 -12.0 h-3.8 l4.6 -12.0 h-3.0z"/></g><g class="arbol lejos"><path d="M452 230 l6.7 12.8 h-2.4 l3.6 9.6 h-3.0 l4.3 9.6 h-18.2 l4.3 -9.6 h-3.0 l3.6 -9.6 h-2.4z"/></g><g class="arbol lejos"><path d="M900 224 l7.9 15.2 h-2.9 l4.3 11.4 h-3.6 l5.1 11.4 h-21.7 l5.1 -11.4 h-3.6 l4.3 -11.4 h-2.9z"/></g><g class="arbol lejos"><path d="M925 214 l10.0 19.2 h-3.6 l5.5 14.4 h-4.6 l6.4 14.4 h-27.4 l6.4 -14.4 h-4.6 l5.5 -14.4 h-3.6z"/></g><g class="arbol lejos"><path d="M948 228 l7.1 13.6 h-2.6 l3.9 10.2 h-3.2 l4.5 10.2 h-19.4 l4.5 -10.2 h-3.2 l3.9 -10.2 h-2.6z"/></g><g class="arbol lejos"><path d="M1180 222 l8.4 16.0 h-3.0 l4.6 12.0 h-3.8 l5.3 12.0 h-22.8 l5.3 -12.0 h-3.8 l4.6 -12.0 h-3.0z"/></g>
+  <path class="m4" d="M0 282Q480 268 960 284T1440 276V300H0Z"/>
+</svg>
