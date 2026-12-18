@@ -40,3 +40,60 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (ev) => {
     etiquetaTema();
   }
 });
+
+// Buscador con autocompletar
+(() => {
+  const form = document.querySelector('.buscador');
+  if (!form) return;
+  const indice = JSON.parse(form.dataset.indice);
+  const input = form.querySelector('input');
+  const lista = form.querySelector('ul');
+  const msg = document.getElementById('buscar-msg');
+  const norm = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let items = [], activo = -1;
+
+  function buscar(q) {
+    const palabras = norm(q).split(/\s+/).filter(Boolean);
+    if (!palabras.length) return [];
+    return indice
+      .filter((i) => { const base = norm(i.t + ' ' + i.k); return palabras.every((p) => base.includes(p)); })
+      .slice(0, 8);
+  }
+  function resaltar(texto, q) {
+    const n = norm(texto), p = norm(q).trim().split(/\s+/)[0];
+    const pos = p ? n.indexOf(p) : -1;
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    if (pos < 0) return esc(texto);
+    return esc(texto.slice(0, pos)) + '<mark>' + esc(texto.slice(pos, pos + p.length)) + '</mark>' + esc(texto.slice(pos + p.length));
+  }
+  function marcar(n) {
+    activo = n;
+    [...lista.children].forEach((li, i) => li.setAttribute('aria-selected', i === n));
+  }
+  function cerrar() { lista.hidden = true; input.setAttribute('aria-expanded', 'false'); activo = -1; }
+  function pintar() {
+    msg.hidden = true;
+    items = buscar(input.value);
+    lista.innerHTML = items.map((i, n) => '<li role="option" id="op' + n + '" data-n="' + n + '">' + resaltar(i.t, input.value) + '</li>').join('');
+    lista.hidden = !items.length;
+    input.setAttribute('aria-expanded', String(items.length > 0));
+    activo = -1;
+  }
+  input.addEventListener('input', pintar);
+  input.addEventListener('focus', () => input.value && pintar());
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowDown' && items.length) { ev.preventDefault(); marcar((activo + 1) % items.length); }
+    else if (ev.key === 'ArrowUp' && items.length) { ev.preventDefault(); marcar((activo - 1 + items.length) % items.length); }
+    else if (ev.key === 'Escape') cerrar();
+  });
+  lista.addEventListener('mousedown', (ev) => {
+    const li = ev.target.closest('li');
+    if (li) { ev.preventDefault(); location.href = items[li.dataset.n].u; }
+  });
+  document.addEventListener('click', (ev) => { if (!form.contains(ev.target)) cerrar(); });
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const r = activo >= 0 ? items[activo] : buscar(input.value)[0];
+    if (r) location.href = r.u; else { cerrar(); msg.hidden = false; }
+  });
+})();
